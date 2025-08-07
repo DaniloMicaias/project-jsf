@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui">
+<h:head>
+    <title>Listagem de Pessoas e Salários</title>
+    <h:outputStylesheet library="css" name="style.css"/>
+    <style>
+        .spinner {
+          border: 4px solid #f3f3f3;
+          border-top: 4px solid #3498db;
+          border-radius: 50%;
+          width: 32px;
+          height: 32px;
+          animation: spin 1s linear infinite;
+          margin: 10px auto;
+        }
+        
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+    </style>
+</h:head>
+<h:form>
+    <h:outputText value="Bem-vindo, #{loginBean.pessoaLogada.nome}!" />
+    <h:commandLink value="Logout" action="#{loginBean.logout}" style="margin-left: 20px;" />
+</h:form>
+<h:body>
+    <h:form id="recalcularForm" styleClass="container">
+        <h2>Listagem de Pessoas e Salários</h2>
+
+        <h:panelGroup id="statusPanel">
+            <h:panelGroup rendered="#{pessoaBean.calculando}" layout="block" styleClass="spinner" />
+        </h:panelGroup>
+
+        <div class="button-group">
+            <p:commandButton value="Recalcular Salários"
+                             action="#{pessoaBean.iniciarRecalculo()}"
+                             styleClass="btn"
+                             rendered="#{!pessoaBean.calculando}">
+                <f:ajax render=":recalcularForm"
+                        onevent="function(data) { if (data.status === 'success') { iniciarTimer(); } }" />
+            </p:commandButton>
+            <p:commandButton value="Imprimir em PDF"
+			                 action="#{pessoaBean.gerarRelatorioPDF()}"
+			                 styleClass="btn btn-secondary"
+			                 ajax="false" />
+
+            <p:commandButton value="Adicionar Nova Pessoa"
+                             action="#{pessoaBean.novoPessoa()}"
+                             styleClass="btn btn-primary" />
+        </div>
+
+        <h:panelGroup id="btn-verificar">
+            <h:commandButton id="verificarBtn" style="display: none;"
+                             action="#{pessoaBean.verificarCalculo}"
+                             rendered="#{pessoaBean.calculando}">
+                <f:ajax render=":recalcularForm"
+                        onevent="function(data){ if(data.status === 'success' &amp;&amp; !#{pessoaBean.calculando}){ clearInterval(timer); } }" />
+            </h:commandButton>
+        </h:panelGroup>
+
+        <h:panelGroup id="tabela-pessoas-panel" style="display: block;">
+            <p:dataTable id="tabelaPessoas" 
+                         value="#{pessoaBean.listaPessoas}" 
+                         var="pessoa"
+                         lazy="true" 
+                         paginator="true" 
+                         rows="10" 
+                         paginatorPosition="bottom"
+                         rowsPerPageTemplate="5,10,15,20,50,100"
+                         style="margin-top: 20px;">
+
+                <p:column headerText="ID">
+                    <h:outputText value="#{pessoa.pessoaId}" />
+                </p:column>
+                
+                <p:column headerText="Nome">
+                    <h:outputText value="#{pessoa.nomePessoa}" />
+                </p:column>
+                
+                <p:column headerText="Cargo">
+                    <h:outputText value="#{pessoa.nomeCargo}" />
+                </p:column>
+
+                <p:column headerText="Salário">
+                    <h:outputText value="#{pessoa.salario}">
+                        <f:convertNumber type="currency" currencySymbol="R$" locale="pt_BR"/>
+                    </h:outputText>
+                </p:column>
+                
+                <p:column headerText="Ações" width="150" style="text-align:center">
+				    <h:panelGroup style="display: flex; justify-content: center; gap: 5px;">
+				        <p:commandButton value="Editar" 
+				                         action="#{pessoaBean.editarPessoa(pessoa.pessoaId)}"
+				                         styleClass="action-btn action-btn-edit" 
+				                         ajax="false" />
+				        
+				        <p:commandButton value="Excluir"
+						                 action="#{pessoaBean.excluirPessoa(pessoa.pessoaId)}" 
+						                 styleClass="action-btn action-btn-delete"
+						                 update=":recalcularForm"
+						                 rendered="#{!pessoaBean.calculando}">
+						    <f:ajax render=":recalcularForm"
+						            onevent="function(data) { if (data.status === 'success') { iniciarTimer(); } }" />
+						    <p:confirm header="Confirmação" message="Tem certeza que deseja excluir esta pessoa?" icon="pi pi-exclamation-triangle"/>
+						</p:commandButton>
+				    </h:panelGroup>
+				</p:column>
+            
+            </p:dataTable>
+        </h:panelGroup>
+    </h:form>
+
+    <script>
+        var timer;
+        function iniciarTimer() {
+            timer = setInterval(function() {
+                var verificarBtn = document.getElementById('recalcularForm:verificarBtn');
+                if (verificarBtn) {
+                    verificarBtn.click();
+                } else {
+                    clearInterval(timer);
+                }
+            }, 2000);
+        }
+        
+        document.addEventListener("DOMContentLoaded", function() {
+            if (#{pessoaBean.calculando}) {
+                iniciarTimer();
+            }
+        });
+    </script>
+    <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="350">
+	    <p:commandButton value="Não" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+	    <p:commandButton value="Sim" type="button" styleClass="ui-confirmdialog-yes" />
+	</p:confirmDialog>
+</h:body>
+</html>
